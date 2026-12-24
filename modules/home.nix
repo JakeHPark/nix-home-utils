@@ -658,7 +658,7 @@ in
       xdg.autostart.entries = lib.mapAttrsToList (
         name: item: utils.makeAutostartItem pkgs name item.exec
       ) cfg.autostart.items;
-      xdg.autostart.enable = mkDefault (cfg.autostart.items != { });
+      xdg.autostart.enable = mkIf (cfg.autostart.items != { }) (mkDefault true);
     }
 
     (mkIf cfg.apostrophe.previewActive {
