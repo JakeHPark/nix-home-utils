@@ -96,6 +96,31 @@ rec {
       ${patchIniScript}/bin/patch-ini "$target" ${lib.escapeShellArg (builtins.toJSON options)} ${lib.escapeShellArg (builtins.toJSON replaceFile)}
     '';
 
+  mkPatchXmlActivation =
+    {
+      lib,
+      pkgs,
+      path,
+      root,
+    }:
+    let
+      patchXmlScript = pkgs.writeShellApplication {
+        name = "patch-xml";
+        runtimeInputs = [ (pkgs.python3.withPackages (ps: [ ps.lxml ])) ];
+        text = ''python ${./patch_xml.py} "$@"'';
+      };
+      spec = pkgs.writeText "xml-patch.json" (builtins.toJSON root);
+    in
+    lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+      target=${lib.escapeShellArg path}
+      case "$target" in
+        /*) ;;
+        *) target="$HOME/$target" ;;
+      esac
+
+      ${patchXmlScript}/bin/patch-xml "$target" ${spec}
+    '';
+
   mkPatchNixConfigActivation =
     {
       lib,
@@ -160,6 +185,7 @@ rec {
 
   patchJson = mkPatchJsonActivation;
   patchIni = mkPatchIniActivation;
+  patchXml = mkPatchXmlActivation;
   patchNixConfig = mkPatchNixConfigActivation;
   patchFirefoxExtension = mkPatchFirefoxExtensionActivation;
 

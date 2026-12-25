@@ -75,6 +75,61 @@ let
       };
     };
 
+  xmlElementOptions = {
+    name = mkOption {
+      type = types.str;
+      description = "XML element name. Use {namespace-uri}local-name for namespaced elements.";
+    };
+
+    setAttributes = mkOption {
+      type = types.attrsOf types.str;
+      default = { };
+      description = "Attributes to set on the element.";
+    };
+
+    text = mkOption {
+      type = types.nullOr types.str;
+      default = null;
+      description = "Text to set on an element with no child nodes.";
+    };
+
+    children = mkOption {
+      type = types.listOf (types.submodule xmlChildOption);
+      default = [ ];
+      description = "Patches for direct child elements, applied in list order.";
+    };
+  };
+
+  xmlChildOption = {
+    options = xmlElementOptions // {
+      match = mkOption {
+        type = types.attrsOf types.str;
+        default = { };
+        description = "Attributes required to match this child. Also set on newly created children.";
+      };
+
+      ensureExists = mkOption {
+        type = types.bool;
+        default = true;
+        description = "Create this child when no existing element matches.";
+      };
+    };
+  };
+
+  patchXmlOption = {
+    options = {
+      path = mkOption {
+        type = types.str;
+        description = "XML file to patch. Relative paths are resolved against HOME.";
+      };
+
+      root = mkOption {
+        type = types.submodule { options = xmlElementOptions; };
+        description = "Patch for the document root. Its name must match the root of an existing file.";
+      };
+    };
+  };
+
   firefoxPatchOption =
     { ... }:
     {
@@ -167,6 +222,13 @@ let
     utils.patchIni {
       inherit lib pkgs;
       inherit (patch) path replaceFile options;
+    };
+
+  mkPatchXml =
+    patch:
+    utils.patchXml {
+      inherit lib pkgs;
+      inherit (patch) path root;
     };
 
   mkPatchFirefoxExtension =
@@ -286,6 +348,12 @@ in
       type = types.attrsOf (types.submodule patchIniOption);
       default = { };
       description = "Named mutable INI patches that are automatically added to home.activation.";
+    };
+
+    patches.xml = mkOption {
+      type = types.attrsOf (types.submodule patchXmlOption);
+      default = { };
+      description = "Named mutable XML patches that are automatically added to home.activation.";
     };
 
     patches.firefoxExtensions = mkOption {
@@ -644,6 +712,7 @@ in
       home.activation =
         (lib.mapAttrs (_: mkPatchJson) cfg.patches.json)
         // (lib.mapAttrs (_: mkPatchIni) cfg.patches.ini)
+        // (lib.mapAttrs (_: mkPatchXml) cfg.patches.xml)
         // (lib.mapAttrs (_: mkPatchFirefoxExtension) enabledFirefoxPatches)
         // (lib.optionalAttrs (cfg.shutUp != null) {
           shutUp = mkShutUpActivation;

@@ -150,6 +150,43 @@ If the INI file does not already exist, it is created. Unspecified keys are pres
 
 INI keys follow the same low-level style as [Plasma Manager](https://github.com/nix-community/plasma-manager)'s `programs.plasma.configFile`: values may be `null`, booleans, numbers, or strings, and can also be written as an attribute set with `value`, `immutable`, `shellExpand`, `persistent`, and `escapeValue`. Unlike Plasma Manager's slash-separated group syntax, `/` is literal here; use nested Nix attributes for nested KConfig groups.
 
+## Partial Atomic XML Patches
+
+Use this when an app stores XML settings and you want to update specific elements while keeping the file mutable.
+
+```nix
+{
+  nix-home-utils.patches.xml.someApp = {
+    path = ".config/some-app/config.xml";
+    root = {
+      name = "settings";
+      setAttributes.version = "1";
+      children = [
+        {
+          name = "site";
+          match.href = "https://example.com";
+          children = [
+            {
+              name = "title";
+              text = "Example & documentation";
+            }
+          ];
+        }
+      ];
+    };
+  };
+}
+```
+
+- `root.name` identifies the document root. A missing file is created with that root. An existing file with a different root fails the patch.
+- Each child matches by `name` and every attribute in `match` among its parent's direct children. Leave `match` empty to match by name alone. Two or more matches fail the patch.
+- `ensureExists` defaults to `true` for children. A missing child is appended with its `match` attributes. Set `ensureExists = false;` to skip a missing child.
+- `setAttributes` adds or updates attributes. A child cannot use it to change an attribute it matches on.
+- `text` sets the text of an element without child nodes. Set it to `""` to clear the text. Use `children` to patch nested elements instead.
+- Use `"{urn:example}name"` for element or attribute names in a namespace. Unqualified names match elements or attributes with no namespace.
+
+Children are processed in list order. Unmatched content is kept. A no-op leaves the file untouched. Changes are written atomically with the existing file permissions, and XML serialization may normalize details such as attribute quotes when writing a change.
+
 ## Autostart Entries
 
 ```nix
@@ -471,6 +508,7 @@ Defaults:
 nix-home-utils.lib.getXpiGuid pkgs.firefoxAddons.ublock-origin
 nix-home-utils.lib.patchJson { inherit lib pkgs; path = "..."; options = { }; }
 nix-home-utils.lib.patchIni { inherit lib pkgs; path = "..."; options = { }; }
+nix-home-utils.lib.patchXml { inherit lib pkgs; path = "..."; root.name = "settings"; }
 nix-home-utils.lib.patchFirefoxExtension {
   inherit lib pkgs;
   profilesPath = "...";
@@ -486,7 +524,7 @@ Most of these should be redundant given the module options. For direct `patchFir
 ## Notes
 
 - Patches run after Home Manager `linkGeneration`.
-- Generic JSON and INI patch paths may be relative to `$HOME` or absolute.
+- Generic JSON, INI, and XML patch paths may be relative to `$HOME` or absolute.
 - Firefox extension patches follow Home Manager's configured Firefox/profile paths when used through the module.
 - Patched files stay mutable rather than becoming read-only Nix store symlinks.
 - JSON merging uses jq's `. * $patch`.
