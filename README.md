@@ -1,6 +1,6 @@
 # Nix Home Utils
 
-Profile pictures, convenient JSON patching, Firefox extension settings and more for Home Manager.
+Profile pictures, convenient JSON/INI/XML patching, Firefox extension settings and more for Home Manager.
 
 ## Adding
 
