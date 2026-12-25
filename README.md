@@ -250,7 +250,7 @@ Sets:
 dconf.settings."org/gnome/gitlab/somas/Apostrophe"."preview-active" = true;
 ```
 
-This makes Apostrophe primarily a Markdown reader application, which is useful if you want to use something else like Neovim for editing, and Apostrophe for rendering.
+This makes Apostrophe primarily a Markdown reader application, which is useful if you want to use something else like Neovim for editing, and Apostrophe for rendering. Personally, I've switched to [md-viewer](https://github.com/aydiler/md-viewer) due to its better performance, but I'm leaving this here just for documentation.
 
 ### Galaxy Buds Client
 
